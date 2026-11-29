@@ -1,0 +1,19 @@
+{
+  "name": "microfrontends",
+  "description": "Analyze a codebase's microfrontend architecture: federation type, host/remote topology, vertical vs horizontal split, technology map, communication model, and route ownership — citing file evidence and asking instead of guessing.",
+  "license": "MIT",
+  "author": {
+    "name": "Marjan Kolev",
+    "url": "https://github.com/mkolew"
+  },
+  "homepage": "https://github.com/mkolew/microfrontends",
+  "repository": "https://github.com/mkolew/microfrontends",
+  "keywords": [
+    "microfrontends",
+    "module-federation",
+    "native-federation",
+    "web-components",
+    "single-spa",
+    "multi-zones"
+  ]
+}

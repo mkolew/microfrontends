@@ -1,0 +1,23 @@
+{
+  "name": "microfrontends",
+  "private": true,
+  "description": "Claude Code plugin: analyze a codebase's microfrontend architecture",
+  "type": "module",
+  "packageManager": "pnpm@12.8.1",
+  "engines": {
+    "node": "^24"
+  },
+  "scripts": {
+    "verify": "node scripts/verify-skill.mjs",
+    "format": "prettier . --check",
+    "format:fix": "prettier . --write",
+    "validate": "pnpm format && pnpm verify",
+    "prepare": "husky"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "husky": "9.1.7",
+    "lint-staged": "17.6.0",
+    "prettier": "3.9.9"
+  }
+}

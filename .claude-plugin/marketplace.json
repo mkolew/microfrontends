@@ -1,0 +1,16 @@
+{
+  "name": "microfrontends",
+  "description": "Analyze a codebase's microfrontend architecture, citing file evidence.",
+  "owner": {
+    "name": "Marjan Kolev",
+    "url": "https://github.com/mkolew"
+  },
+  "plugins": [
+    {
+      "name": "microfrontends",
+      "source": "./",
+      "description": "Analyze a codebase's microfrontend architecture: federation type, host/remote topology, vertical vs horizontal split, technology map, communication model, and route ownership — citing file evidence and asking instead of guessing.",
+      "category": "architecture"
+    }
+  ]
+}
