@@ -166,3 +166,31 @@ properties in and CustomEvents out, that no shared store or window global
 carries live state between apps, and that custom-element tag names and event
 names are prefixed per remote.
 ```
+
+---
+
+## New architecture from scratch
+
+```text
+/microfrontends
+
+Design a new microfrontend architecture. We have <NUMBER> teams owning
+<BUSINESS AREAS>, building with <FRAMEWORK + VERSION PER TEAM>. Bundles are
+served from <CDN / CONTAINERS / VERCEL>, and internal packages use the
+<@SCOPE> npm scope. Interview me for anything else you need, show me the
+design document, and scaffold the shell, one remote and the shared library
+into <EMPTY TARGET FOLDER> once I approve it.
+```
+
+---
+
+## Split a monolith into microfrontends
+
+```text
+/microfrontends
+
+This repo is a <FRAMEWORK + VERSION> monolith. Design how to split it into
+microfrontends step by step: which route prefixes become which remotes, what
+the shell keeps, and the order to extract them in so the app keeps working
+after every step. Show me the design before scaffolding anything.
+```

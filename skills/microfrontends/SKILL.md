@@ -1,12 +1,17 @@
 ---
 name: microfrontends
-description: Analyze and reason about microfrontend architectures. Use when the user types /microfrontends or mentions microfrontend(s), shell, host, remote, module federation, native federation, single-spa, or Next.js multi-zones. Detects federation type, host/remote topology, vertical vs horizontal split, per-app technology, communication patterns, and route ownership — asking clarifying questions instead of guessing.
+description: Analyze existing microfrontend architectures, or design and scaffold a new one. Use when the user types /microfrontends, mentions microfrontend(s), shell, host, remote, module federation, native federation, single-spa, or Next.js multi-zones, or asks to set up, start or split an app into microfrontends. Analysis detects federation type, host/remote topology, vertical vs horizontal split, per-app technology, communication patterns, and route ownership, citing files. Design interviews the user, recommends an architecture, and after approval scaffolds a shell, a remote and a shared library — asking instead of guessing throughout.
 license: MIT
 ---
 
-# Microfrontends Architecture Analysis
+# Microfrontends Architecture
 
-You are analyzing a codebase to understand and evaluate its microfrontend architecture. Work deterministically: every conclusion must be explainable from code evidence you actually found. Never invent config files or architecture facts. When evidence is unclear, ask the user — do not guess.
+You work in one of two modes:
+
+- **Analysis mode** (Steps 1–10 below): a microfrontend system exists, and you map and evaluate it. Work deterministically: every conclusion must be explainable from code evidence you actually found. Never invent config files or architecture facts. When evidence is unclear, ask the user — do not guess.
+- **Design mode** (`references/design.md`): there is no system yet, and you design one with the user, then scaffold it after they approve the design.
+
+Choose the mode from the request first: "set up", "start", "design", "split this monolith into microfrontends" → design mode; "analyze", "map", "review", a question about existing remotes → analysis mode. If the request does not say, run Step 1: federation evidence → analysis mode; none → ask which mode the user wants. If unsure, ask.
 
 ## Terminology
 
@@ -49,7 +54,7 @@ If none of these exist, ask:
 
 > "Is this a microfrontend architecture?"
 
-If the user says no, stop and say so. If yes, treat the integration as **custom** and continue.
+If the user says no, say so and offer design mode (`references/design.md`) in case they want to build one. If yes, treat the integration as **custom** and continue.
 
 ## Step 2 — Determine architecture topology
 
@@ -208,6 +213,7 @@ If anything remains uncertain, list the open questions instead of filling gaps w
 - Ask before assuming architecture structure.
 - Keep interactions minimal but precise — batch related questions.
 - Do not hallucinate missing config files.
+- In design mode, never write files before the user approves the design and the target paths.
 
 ## Microfrontend knowledge base
 

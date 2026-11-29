@@ -4,11 +4,12 @@
 
 <h1 align="center">microfrontends</h1>
 
-<p align="center"><i>One shell. Many remotes. Every claim backed by a file.</i></p>
+<p align="center"><i>One shell. Many remotes. Designed on purpose, mapped from the code.</i></p>
 
 <p align="center">
-  An agent skill that maps a codebase's microfrontend architecture: federation type, host and
-  remotes, route ownership and how the apps talk to each other.
+  An agent skill for microfrontend architectures: it maps an existing system (federation type,
+  host and remotes, route ownership, how the apps talk to each other), or designs a new one with
+  you and scaffolds it.
 </p>
 
 Terminology the skill works with: **host = shell** (the container app; a system has exactly one) and **remote = microfrontend** (independently built and deployed feature apps; a system has many).
@@ -38,22 +39,34 @@ npx skills@latest add mkolew/microfrontends
 
 Or just describe the task — the skill triggers on mentions of _microfrontend,
 shell, host, remote, module federation, native federation, single-spa, Next.js
-multi-zones_:
+multi-zones_, or on a request to set up microfrontends:
 
 ```text
 map the microfrontend architecture in this repo
 which remote owns /checkout?
 does our host and this remote agree on shared dependency versions?
+set up a new microfrontend architecture for our three teams
+split this Angular monolith into microfrontends
 ```
 
 **Ready-made prompts:** [examples/prompts.md](examples/prompts.md) — copy-paste
 prompts for the common cases (host with external remotes, monorepo system
 graph, runtime manifest, communication-model-only, migration assessment,
-pre-flight before adding a remote).
+pre-flight before adding a remote, a new architecture from scratch, splitting
+a monolith).
 
-## Workflow
+## Design mode
 
-The skill walks the agent through a deterministic, evidence-based workflow:
+When there is no microfrontend system yet, the skill designs one with you and then builds it:
+
+1. **Interview** — teams and what they own, frameworks and versions (and whether teams will upgrade on their own), vertical or horizontal composition, server rendering, repos and deployment, greenfield or monolith split, shared concerns, the npm scope for internal packages.
+2. **Decisions** — federation approach (Native Federation for Angular, Module Federation 2.0 for Rspack/webpack/Vite, Modern.js for federated SSR, Vercel Microfrontends for Next.js), Web Components for framework and version isolation by default, zoneless Angular, vertical split by route, standalone and hosted remotes, a runtime remotes manifest, a CustomEvent bus pair with a typed envelope, and a shared `@<scope>/microfrontends` library with `host`, `remote` and `shared` entry points.
+3. **Design document** — context, decisions with their reasons, system map, route ownership, contracts (tag names, events, manifest), folder layout, risks and open questions. Nothing is written until you approve it.
+4. **Scaffolding** — the shell, one remote and the shared library, with the official generators and current package versions, into empty folders only. It builds and serves the apps, checks the remote renders standalone and inside the shell, that events flow both ways and that the error route works, then runs analysis mode on the result to confirm it matches the design.
+
+## Analysis workflow
+
+For an existing system, the skill walks the agent through a deterministic, evidence-based workflow:
 
 1. **Confirm microfrontend context** — detects Native Federation (v3 or v4, including the v4 orchestrator, `remoteEntry.json`/`importmap.json` and runtime-fetched manifests via `initFederation('<manifest url>')`), Module Federation 1.x and 2.0 (`@module-federation/enhanced`, `mf-manifest.json`, the runtime API, Webpack/Rspack/Rsbuild/Vite/Modern.js plugins, and the end-of-life `nextjs-mf`), Vercel Microfrontends / Next.js multi-zones (`microfrontends.json`), single-spa, and hand-written import maps. iframes alone do not count. If nothing is found, it asks instead of assuming.
 2. **Determine topology** — `remotes:`/runtime manifest/MF runtime registration → host; `exposes:` → remote; the default app in `microfrontends.json` or the single-spa root config → host; a monorepo is analyzed as the full system graph. A system is expected to have exactly one host and multiple remotes — multiple hosts get flagged and confirmed.

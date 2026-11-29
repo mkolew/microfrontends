@@ -3,12 +3,13 @@
  * Validate this repository's skill and the manifests that publish it:
  *  - skills/microfrontends/SKILL.md has frontmatter whose `name` matches its directory,
  *    a description within the 1024-char limit installers enforce, and a real body
+ *  - every references/... file a SKILL.md points at exists
  *  - .claude-plugin/plugin.json and marketplace.json parse, and agree on the name
  *  - every relative link in README.md resolves
  * Exit code 1 on any failure (CI-friendly).
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const PLUGIN = 'microfrontends';
@@ -63,6 +64,12 @@ for (const skill of skills) {
   else if (fields.description.length > 1024)
     problems.push(`${where}: description exceeds 1024 characters (${fields.description.length})`);
   if (match[2].trim().length < 100) problems.push(`${where}: body looks empty`);
+
+  // Files the skill sends the agent to: a moved file stays invisible until a run follows the link.
+  for (const [, path] of match[2].matchAll(/`(references\/[\w.-]+\.md)`/g)) {
+    if (!existsSync(join(dirname(file), path)))
+      problems.push(`${where}: points at "${path}", which does not exist`);
+  }
 }
 
 // The manifests: one malformed field breaks every install, and breaks it silently.
