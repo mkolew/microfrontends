@@ -64,7 +64,7 @@ Detection rules on federation configs:
 - declares `exposes: { ... }` → **REMOTE**
 - declares both → bidirectional (host that also exposes) — uncommon, confirm intent with the user
 - calls the MF runtime (`createInstance` / `init` / `registerRemotes`) with a remotes list → **HOST**
-- multi-zones: the default application in `microfrontends.json` → **HOST**; every other application listed there → **REMOTE**
+- multi-zones / route-level composition (`microfrontends.json`, reverse-proxy or edge routing rules) → **NO-HOST**: there is no runtime host. Every app owns whole routes and renders the full page; the edge or proxy routes each request; crossing apps is a full page load. Call the app that owns `/` and the routing config the **default app** (host-equivalent) — it routes, but composes nothing at runtime. The "exactly one host" rule below then applies to the routing config
 - single-spa: the root config calling `registerApplication` → **HOST**; apps exporting `bootstrap` / `mount` / `unmount` lifecycles → **REMOTE**
 
 Expect exactly one host. Multiple remotes are normal; multiple hosts are not — if detected, ask whether the system intentionally runs several shells (e.g. one per product line) or whether one of them is legacy/experimental.
@@ -84,10 +84,19 @@ If neither key exists but federation tooling is present, ask the user whether th
 - ask for the host/shell path
 - ask whether other remotes exist in the system (and their paths)
 
-**If MONOREPO** (multiple apps with federation configs under one repo):
+**Repository layout** — determine and report one of three:
 
-- treat it as the full system graph: identify the host, the remotes, and the relationships between them
-- no path questions needed — everything is local
+- **Polyrepo**: every app in its own repository. Ask for the local paths of the other apps (above).
+- **Monorepo**: every app is a separate project in one repository (Nx, Turborepo, pnpm/npm workspaces, Angular `projects/`). Treat it as the full system graph: identify the host, the remotes, and the relationships between them.
+- **Hybrid**: some apps in one monorepo (often the host and one or two remotes), the rest in their own repositories. Never assume everything is local just because you found a monorepo: compare the remotes listed in configs and manifests with the apps in the workspace, and ask for paths to the ones outside it.
+
+Then confirm the layout with the user ("Monorepo with shell + cart; shop and profile live elsewhere — correct?").
+
+Layout risks to report:
+
+- Monorepo or the monorepo part of a hybrid: apps importing each other's source through workspace paths or tsconfig aliases (bypassing federation), one lockfile forcing every app onto the same dependency versions, and a CI that builds and deploys all apps together. Each of these quietly brings back lockstep releases.
+- Polyrepo or the external part of a hybrid: the shared enabling library must be published to a registry with versioning; check that apps tolerate different versions of it, and that its contracts (event types, manifest format) change only in backward-compatible ways.
+- Hybrid: apps inside the monorepo drift into tighter coupling than the external ones (shared source, same lockfile). Flag contracts that only the monorepo apps follow.
 
 Note that remotes often support **two run modes**: standalone (own dev server, routes mounted at `/`) and hosted (mounted under a route prefix inside the shell). Indicators: a runtime flag such as `window.isHosted`, route definitions registered twice (with and without a prefix), or a guard that prepends the prefix when hosted. Analyze the hosted mode as the system architecture; mention standalone capability as a strength.
 
@@ -138,11 +147,27 @@ Then report:
   - Webpack MF and Native Federation runtimes do not interoperate on their own. Native Federation v4 ships an official bridge (`createGetShared` from the orchestrator's `/module-federation` entry) — if a mixed system has no such bridge, flag it
   - `@module-federation/nextjs-mf` is at end of life and blocks the Next.js App Router — recommend Vercel Microfrontends (multi-zones) or Modern.js
   - Native Federation v3 → v4 is a breaking rewrite; apps on different lines in one system need a migration plan
-- version mismatch warnings — different majors of the same framework across apps break shared singletons at runtime; web-component isolation removes that constraint (see Step 6)
+- version mismatch warnings — different majors of the same framework across apps break shared singletons at runtime; an isolation approach (Step 6) removes that constraint
+- **relaxed shared singletons are a risk, always**: `singleton: true` combined with a loosened `requiredVersion` (`false`, `*`, a wide range such as `>=17`), `strictVersion: false`, or `shareAll` with relaxed versions, used to force one framework copy onto apps built against different versions. It hides version conflicts until runtime, couples every app to the version the host happens to load, and fails on the next breaking change. Report each occurrence with its file and recommend an isolation approach instead
 - Angular only: whether each app is **zoneless** (`provideZonelessChangeDetection()`, no `zone.js` in `polyfills`) — zoneless is the default since Angular 21. More than one app loading `zone.js` on the same page is a conflict (only one Zone.js can patch the browser) — see Step 6
 - integration suggestions
 
-## Step 6 — Web Component architecture detection
+## Step 6 — Isolation approach detection
+
+Apps on different frameworks, or different versions of one framework, need an isolation approach: each app bundles its own framework instead of sharing it. Identify which one the system uses — it may use more than one:
+
+1. **Web Components** — the remote is a custom element (details below). The recommended approach.
+2. **Mount/unmount contract** — the remote exposes plain lifecycle functions and boots its own framework inside them. Indicators:
+   - Module Federation bridge: `@module-federation/bridge-react` / `@module-federation/bridge-vue3`, with `createBridgeComponent` in the remote and `createRemoteAppComponent` (older: `createRemoteComponent`) in the host
+   - single-spa lifecycles `bootstrap` / `mount` / `unmount`, often through adapters such as `single-spa-angular` or `single-spa-react`, and single-spa parcels
+   - a federated exposure of hand-written `mount(element, props)` / `unmount()` functions
+
+   This is a valid alternative. Note that the contract is a bespoke function API rather than a platform standard: recommend a typed, versioned contract and the same DOM-event communication as for Web Components.
+
+3. **Route-level composition (no host)** — every route is a separate frontend (Step 2 NO-HOST). Full isolation, but every cross-app navigation is a full page load, the shared layout is duplicated in each app, and state crosses apps only through the URL, cookies or storage. Report it, and mark it **not recommended** unless the system really is a set of independent sections.
+4. **Relaxed shared singletons** — not an isolation approach: one framework copy forced onto apps built for different versions. Always a risk (Step 5).
+
+### Web Components
 
 Check whether remotes are wrapped as Web Components. Indicators:
 
@@ -196,7 +221,7 @@ If found, analyze that library first — it defines the system's real contracts 
 
 Always return exactly these sections:
 
-1. **Architecture type** — host / remote / monorepo / mixed
+1. **Architecture type** — host / remote / no-host (route-level), the repository layout (polyrepo / monorepo / hybrid, naming which apps live where), and the isolation approach (Web Components / mount-unmount / route-level / shared framework)
 2. **Federation type** — Module Federation (1.x / 2.0, and the bundler) / Native Federation (v3 or older / v4, with or without orchestrator) / multi-zones (Vercel Microfrontends) / single-spa / custom (e.g. hand-written import maps) / none
 3. **Split classification** — vertical / horizontal / mixed, with the evidence
 4. **App technology map** — framework, version, build system, federation role per app
@@ -220,6 +245,7 @@ If anything remains uncertain, list the open questions instead of filling gaps w
 Apply these principles when writing risks and suggestions:
 
 - **Independent stacks.** The value of microfrontends is that each team ships on its own release cycle with its own framework and versions. Anything that forces lockstep upgrades across apps (shared singletons with strict version pins, a common store, a shared runtime) erodes that value — call it out.
+- **Isolate frameworks; never force-share them.** Different frameworks or versions run side by side through Web Components (preferred) or a mount/unmount contract. Loosening `requiredVersion` so a singleton covers several versions is never the answer.
 - **Hard boundaries between apps.** Apps should not reach into each other's runtime: no shared mutable state, no cross-app service injection, no globals carrying live data. Each remote must be able to build, test, and deploy alone.
 - **Namespace everything that crosses the boundary.** Event names, CSS classes, storage keys, cookies, and custom-element tag names need an app- or team-specific prefix so ownership is obvious and collisions are impossible. Where browser support allows, scoped custom element registries remove tag collisions entirely.
 - **Standard platform APIs beat bespoke contracts.** DOM events, element properties, and URLs are stable, debuggable, and framework-neutral. A custom bridge or shared library API is acceptable only as a thin typed layer over those primitives — not as a replacement for them.
